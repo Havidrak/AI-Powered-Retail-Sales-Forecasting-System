@@ -1,0 +1,4 @@
+dataset,status,rows_input,input_columns,rows_processed,daily_points,model_daily_points,workbook_read_ms,preprocessing_ms,validation_holdout_and_refit_ms,final_training_ms,final_prediction_ms,forecast_periods,segmentation_ms,peak_process_rss_mib,selected_model
+cleaned_sales_data.xlsx,ok,7500,38,7500,912,730,6858.01790000005,138.07830000041577,3573.0261000007886,71.28150000062305,15.14599999973143,90,1540.1015000006737,269.62109375,Exponential smoothing
+retail_sales_dataset.csv,ok,1000,9,1000,366,366,9.894200000417186,50.805699998818454,1740.0572999995347,58.00720000115689,6.610500000533648,90,845.493599999827,209.98828125,Exponential smoothing
+Customer-Purchase-History.xlsx,ok,369,7,356,363,363,686.1647000005178,181.46160000105738,1971.821799999816,160.8689000004233,460.23260000038135,90,,194.6640625,Random Forest

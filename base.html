@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail AI Dashboard</title>
+    <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <style>
+        /* --- GLOBAL VARIABLES --- */
+        :root {
+            --primary-blue: #667eea;
+            --accent-yellow: #FFB400;
+            --accent-pink: #EC4899;
+            --accent-green: #10B981;
+            --text-dark: #1F2937;
+            --text-grey: #6B7280;
+            --bg-light: #F3F4F6;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            background: #f4f6f8; 
+            display: block; 
+            height: 100vh; 
+            overflow-x: hidden; 
+        }
+        
+        /* --- SIDEBAR CONTAINER --- */
+        .sidebar {
+            width: 200px; 
+            background: white;
+            border-right: 1px solid #E5E7EB;
+            position: fixed; 
+            height: 100vh;
+            left: 0;
+            top: 0;
+            padding: 20px 16px; 
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            box-sizing: border-box; 
+        }
+
+        /* --- LOGO --- */
+        .sidebar-logo {
+            font-size: 18px; 
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* --- NAVIGATION ITEMS --- */
+        .nav-links { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 6px; 
+            flex: 1; 
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            color: var(--text-grey);
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.2s;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .nav-item:hover { 
+            background: #F3F4F6; 
+            color: var(--text-dark); 
+        }
+
+        .nav-item.active { 
+            background: #EFF6FF; 
+            color: var(--primary-blue); 
+            font-weight: 600; 
+        }
+
+        .nav-icon { font-size: 16px; }
+
+        /* --- FOOTER & BUTTONS (FIXED OVERLAP) --- */
+        .sidebar-footer { 
+            margin-top: auto; 
+            border-top: 1px solid #E5E7EB; 
+            padding-top: 15px; 
+            /* Flexbox ensures these stack vertically with a gap */
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .upload-btn-sidebar {
+            background-color: var(--accent-yellow);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(255, 180, 0, 0.3);
+            transition: transform 0.2s;
+            width: 100%;
+            text-align: center;
+            box-sizing: border-box; 
+        }
+
+        .upload-btn-sidebar:hover { transform: translateY(-2px); }
+
+        /* --- MAIN CONTENT (FIXED ALIGNMENT) --- */
+        .content { 
+            margin-left: 200px; /* Pushes content right to respect sidebar */
+            padding: 30px; 
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* --- RESPONSIVE / MOBILE COLLAPSE --- */
+        @media (max-width: 1024px) {
+            .sidebar { 
+                width: 70px; 
+                padding: 15px 10px; 
+            }
+            
+            .sidebar-logo span:nth-child(2),
+            .nav-item span:nth-child(2),
+            .upload-btn-sidebar span {
+                display: none; 
+            }
+            
+            .nav-item { 
+                justify-content: center; 
+                padding: 12px; 
+            }
+
+            .content {
+                margin-left: 70px; /* Adjust content margin for small sidebar */
+            }
+        }     
+
+        /* CHATBOT */
+        .chat-bubble { position: fixed; right: 30px; bottom: 30px; width: 60px; height: 60px; background: #6366f1; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; box-shadow: 0 4px 12px rgba(99,102,241,0.4); z-index: 1000; }
+        .chat-window { position: fixed; right: 30px; bottom: 100px; width: 350px; height: 500px; background: white; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: none; flex-direction: column; overflow: hidden; border: 1px solid #e5e7eb; z-index: 1000; }
+        .chat-header { background: #6366f1; color: white; padding: 15px; font-weight: 700; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; background: #f9fafb; }
+        .chat-input { padding: 15px; border-top: 1px solid #e5e7eb; display: flex; gap: 10px; }
+        .chat-input input { flex: 1; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; outline: none; }
+        .msg { padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; max-width: 80%; }
+        .msg.bot { background: white; border: 1px solid #e5e7eb; align-self: flex-start; }
+        .msg.user { background: #6366f1; color: white; align-self: flex-end; margin-left: auto; }
+    </style>
+    {% block styles %}{% endblock %}
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <span style="font-size: 24px;">🛒</span>
+            <span>Retail AI</span>
+        </div>
+        
+        <nav class="nav-links">
+            <a href="{{ url_for('business_dashboard') }}" class="nav-item active">
+                <span class="nav-icon">🏠</span>
+                <span>Overview</span>
+            </a>
+            <a href="{{ url_for('customer_dashboard') }}" class="nav-item">
+                <span class="nav-icon">📈</span>
+                <span>Analytics</span>
+            </a>
+            <a href="{{ url_for('stocks_dashboard') }}" class="nav-item">
+                <span class="nav-icon">📦</span>
+                <span>Inventory</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="/" class="nav-item" style="color: #EF4444;">
+                <span class="nav-icon">🚪</span>
+                <span>Clear & Exit</span>
+            </a>
+            
+            <a href="{{ url_for('upload') }}" class="upload-btn-sidebar">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>Upload New</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="content">
+        {% block content %}{% endblock %}
+    </div>
+
+    <div class="chat-bubble" onclick="toggleChat()">💬</div>
+    <div class="chat-window" id="chatWindow">
+        <div class="chat-header">AI Assistant</div>
+        <div class="chat-messages" id="chatMsgs">
+            <div class="msg bot">Hello! I am analyzing your current dataset. Ask me anything!</div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatIn" placeholder="Ask about sales..." onkeypress="handleKey(event)">
+            <button onclick="sendChat()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        function toggleChat() {
+            const w = document.getElementById('chatWindow');
+            w.style.display = w.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        async function sendChat() {
+            const input = document.getElementById('chatIn');
+            const val = input.value.trim();
+            if(!val || input.disabled) return;
+            input.disabled = true;
+
+            // Add User Msg
+            const div = document.createElement('div');
+            div.className = 'msg user';
+            div.innerText = val;
+            document.getElementById('chatMsgs').appendChild(div);
+            input.value = '';
+
+            // Fetch Bot Response
+            try {
+                const res = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]').content},
+                    body: JSON.stringify({question: val})
+                });
+                const data = await res.json();
+
+                // Add Bot Msg
+                const botDiv = document.createElement('div');
+                botDiv.className = 'msg bot';
+                botDiv.textContent = data.source === 'tinyllama' ? 'Local TinyLlama: ' + data.answer : data.answer;
+                document.getElementById('chatMsgs').appendChild(botDiv);
+            } catch (e) {
+                console.error("Chat error:", e);
+                const errDiv = document.createElement('div');
+                errDiv.className = 'msg bot';
+                errDiv.innerText = "Error connecting to AI.";
+                document.getElementById('chatMsgs').appendChild(errDiv);
+            }
+            
+            input.disabled = false;
+            input.focus();
+            // Scroll to bottom
+            const container = document.getElementById('chatMsgs');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function handleKey(e) { if(e.key === 'Enter') sendChat(); }
+    </script>
+</body>
+</html>

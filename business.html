@@ -1,0 +1,925 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+
+
+:root {
+    --primary-blue: #667eea;
+    --accent-yellow: #FFB400;
+    --accent-pink: #EC4899;
+    --accent-green: #10B981;
+    --text-dark: #1F2937;
+    --text-grey: #6B7280;
+    --bg-light: #F3F4F6;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+ 
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-light);
+    min-height: 100vh;
+    color: var(--text-dark);
+}
+
+.app-wrapper { display: flex; min-height: 100vh; }
+
+/* --- MAIN CONTENT AREA --- */
+.main-content {
+    flex: 1;
+    margin-left: 200px; /* Adjust based on sidebar width */
+    padding: 20px; /* Reduced outer padding from 30px to 20px */
+    background: var(--bg-light);
+}
+ 
+.container { max-width: 1600px; margin: 0 auto; }
+ 
+/* HEADER */
+/* Drastically reduced margin */
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.logo-area h1 { font-size: 24px; font-weight: 800; color: var(--text-dark); letter-spacing: -0.5px; }
+
+/* KPI GRID */
+/* Tighter gap (10px) and tighter bottom margin (10px) */
+.performance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px; 
+    margin-bottom: 10px; 
+}
+
+.perf-card {
+    background: white; 
+    padding: 20px; /* Reduced internal padding */
+    border-radius: 12px; 
+    border: 1px solid #E5E7EB;
+    display: flex; flex-direction: column; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: transform 0.2s;
+    cursor: pointer;
+}
+.perf-card:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.08); border-color: var(--primary-blue); }
+
+.perf-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.perf-icon { font-size: 18px; background: #F3F4F6; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; }
+.perf-val { font-size: 26px; font-weight: 800; color: var(--text-dark); margin: 2px 0; }
+.perf-sub { font-size: 12px; font-weight: 600; display:flex; align-items:center; gap:4px;}
+.trend-up { color: var(--accent-green); }
+.trend-down { color: #EF4444; }
+
+/* FORECAST ROW */
+/* Tighter gap (10px) and tighter bottom margin (10px) */
+.forecast-row { 
+    display: flex; 
+    gap: 10px; 
+    margin-bottom: 10px; 
+    align-items: stretch; 
+    flex-wrap: wrap; 
+}
+.forecast-col { display: flex; flex-direction: column; min-width: 0; }
+.sales-col { flex: 3; min-width: 500px; }
+.inventory-col { flex: 2; min-width: 350px; }
+
+/* CARDS - COMPACT STYLE */
+.card {
+    background: white; border-radius: 12px; 
+    padding: 24px; /* Reduced internal padding from 32px to 24px */
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #E5E7EB;
+    position: relative; height: 100%; display: flex; flex-direction: column;
+}
+
+.section-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.section-title { font-size: 18px; font-weight: 700; color: var(--text-dark); }
+
+.tabs { background: #F3F4F6; padding: 3px; border-radius: 8px; display: inline-flex; }
+.tab-btn {
+    background: transparent; border: none; padding: 6px 16px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; color: var(--text-grey); cursor: pointer; transition: all 0.2s;
+}
+.tab-btn.active { background: var(--primary-blue); color: white; box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3); }
+
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi-block { display: flex; flex-direction: column; }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--text-grey); text-transform: uppercase; margin-bottom: 4px; }
+.kpi-value { font-size: 20px; font-weight: 800; color: var(--text-dark); }
+.kpi-value.blue { color: var(--primary-blue); }
+.kpi-value.yellow { color: var(--accent-yellow); }
+ 
+.chip { background: #FCE7F3; color: #BE185D; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; width: fit-content; }
+.chart-container-lg { height: 240px; width: 100%; position: relative; margin-bottom: 15px; }
+ 
+.insight-box {
+    background: #FEF3C7; border-left: 4px solid var(--accent-yellow); padding: 10px 14px;
+    border-radius: 6px; font-size: 12px; color: #92400E; display: flex; align-items: center; gap: 8px; font-weight: 500; margin-top: auto; 
+}
+
+.status-pill { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+.status-pill.green { background: #D1FAE5; color: #065F46; }
+.status-pill.red { background: #FEE2E2; color: #991B1B; }
+.status-pill.warning { background: #FEF3C7; color: #92400E; }
+ 
+/* BACK BUTTON STYLE */
+.back-btn {
+    background-color: transparent;
+    border: 1px solid #E5E7EB;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-grey);
+    display: none; /* Hidden by default */
+    align-items: center;
+    gap: 4px;
+}
+.back-btn:hover { background-color: #F3F4F6; color: var(--text-dark); }
+
+/* SECTION 4 & 5 - SPLIT LAYOUT */
+.grid-split-rows { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 10px; 
+    margin-bottom: 10px; 
+    align-items: start; 
+}
+.right-col-wrapper { display: flex; flex-direction: column; gap: 10px; }
+
+.rec-card {
+    background: white; border-radius: 12px; padding: 20px; border: 1px solid #E5E7EB;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04); height: auto; display: flex; flex-direction: column;
+}
+
+#recommendationsList { max-height: 250px; overflow-y: auto; padding-right: 8px; }
+#recommendationsList::-webkit-scrollbar { width: 6px; }
+#recommendationsList::-webkit-scrollbar-track { background: transparent; }
+#recommendationsList::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 20px; }
+
+.ai-summary-card {
+    background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+ 
+.rec-card-item {
+    background: white; border-radius: 10px; padding: 14px 18px; margin-bottom: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.03); border: 1px solid #E5E7EB; border-left-width: 4px; transition: transform 0.2s;
+}
+.rec-card-item:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+ 
+.rec-card-high { border-left-color: #10B981; } 
+.rec-card-medium { border-left-color: #F59E0B; }
+.rec-card-critical { border-left-color: #EF4444; }
+ 
+.rec-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.rec-title { font-weight: 700; font-size: 14px; color: #1F2937; }
+.rec-cat-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.5px; }
+ 
+.cat-Sales { background: #DBEAFE; color: #1E40AF; }
+.cat-Inventory { background: #FEF3C7; color: #92400E; }
+.cat-Marketing { background: #FCE7F3; color: #9D174D; }
+ 
+.rec-impact { font-size: 12px; color: #059669; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+.rec-reason { font-size: 12px; color: #6B7280; line-height: 1.4; }
+.rec-action-btn { display: inline-block; margin-top: 8px; font-size: 11px; font-weight: 600; color: #4B5563; text-decoration: underline; cursor: pointer; }
+ 
+.ai-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.ai-stat-box { background: rgba(255,255,255,0.6); padding: 10px; border-radius: 8px; }
+.ai-stat-label { font-size: 10px; color: #64748B; font-weight: 600; text-transform: uppercase; }
+.ai-stat-val { font-size: 14px; color: #1E3A8A; font-weight: 700; margin-top: 2px; }
+
+/* CHARTS */
+.charts-row { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 10px; 
+    margin-bottom: 10px; 
+}
+.chart-flex { display: flex; align-items: center; gap: 15px; height: 220px; }
+.legend-list { flex: 1; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 220px; padding-right:5px;}
+.legend-list::-webkit-scrollbar { width: 4px; }
+.legend-list::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 10px; }
+ 
+.legend-row { display: flex; justify-content: space-between; font-size: 12px; padding-bottom: 4px; border-bottom: 1px solid #F3F4F6; }
+
+.footer { text-align: center; color: var(--text-grey); font-size: 12px; margin-top: 20px; padding-top: 15px; border-top: 1px solid #E5E7EB; }
+
+/* --- MODAL STYLES (Drill Down) --- */
+.modal {
+    display: none; 
+    position: fixed; 
+    z-index: 1000; 
+    left: 0; 
+    top: 0; 
+    width: 100%; 
+    height: 100%; 
+    background-color: rgba(0,0,0,0.5); 
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+}
+.modal-content {
+    background-color: #fff;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    overflow: hidden;
+}
+@keyframes modalPop {
+    from { opacity: 0; transform: scale(0.95) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-header {
+    padding: 15px 20px;
+    border-bottom: 1px solid #F3F4F6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #FAFAFA;
+}
+.modal-title { font-size: 16px; font-weight: 800; color: var(--text-dark); }
+.close-btn { font-size: 22px; color: #9CA3AF; cursor: pointer; line-height: 1; }
+.close-btn:hover { color: var(--text-dark); }
+.modal-body { padding: 20px; }
+ 
+.modal-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
+.modal-stat { background: #F9FAFB; padding: 14px; border-radius: 10px; }
+.modal-label { font-size: 11px; color: #6B7280; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+.modal-val { font-size: 18px; font-weight: 700; color: #1F2937; }
+.modal-desc { font-size: 13px; color: #4B5563; line-height: 1.5; margin-bottom: 15px; }
+
+/* RESPONSIVE */
+@media (max-width: 1100px) {
+    .sales-col, .inventory-col { flex: 1 1 100%; min-width: 100%; }
+}
+
+@media (max-width: 1024px) {
+    .grid-split-rows, .charts-row, .chart-flex { grid-template-columns: 1fr; flex-direction: column; }
+    .chart-flex { height: auto; }
+    .chart-container-lg { height: 250px; }
+    
+    /* Layout Adjustment for collapsed sidebar */
+    .main-content { margin-left: 70px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-wrapper">
+    
+    <main class="main-content">
+        <div class="container">
+            <div class="header">
+                <div class="logo-area">
+                    <h1>Retail Sales Dashboard</h1>
+                    <p style="color:#6B7280; margin-top:2px; font-size:14px;">Real-time AI Analysis & Forecasting</p>
+                </div>
+                
+                {% if analysis.inventory_alerts %}
+                <p style="background:#FEF2F2; color:#991B1B; padding:8px 16px; border-radius:8px;">
+                    {{ analysis.inventory_alerts|length }} recorded stock levels are at or below their planning thresholds.
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="performance-grid">
+                <div class="perf-card">
+                    <div class="perf-header">
+                        <span class="kpi-label">Latest Recorded Day</span>
+                        <div class="perf-icon">💵</div>
+                    </div>
+                    <span class="perf-val" id="kpiToday">—</span>
+                    <span class="perf-sub" id="kpiTrend"></span>
+                </div>
+                <div class="perf-card">
+                    <div class="perf-header">
+                        <span class="kpi-label">Best Seller Month</span>
+                        <div class="perf-icon">🏆</div>
+                    </div>
+                    <span class="perf-val" id="kpiBest" style="font-size:20px">-</span>
+                </div>
+                <div class="perf-card">
+                    <div class="perf-header">
+                        <span class="kpi-label">This Week vs Last Week</span>
+                        <div class="perf-icon" style="background:#F3E8FF; color:#7C3AED;">📅</div>
+                    </div>
+                    <span class="perf-val" id="kpiWeek">RM 0</span>
+                    <span class="perf-sub" id="kpiWeekTrend"></span>
+                </div>
+
+                <div class="perf-card" onclick="openForecastModal()" style="border-color: #10B981; border-width: 2px;">
+                    <div class="perf-header">
+                        <span class="kpi-label">Sales Forecast Tomorrow</span>
+                        <div class="perf-icon" style="background:#ECFDF5; color:#059669;">🔮</div>
+                    </div>
+                    <span class="perf-val" id="kpiTomorrow">RM 0</span>
+                    <span class="perf-sub" style="color:#059669;">Click for Breakdown →</span>
+                </div>
+            </div>
+
+            <div class="forecast-row">
+                <div class="forecast-col sales-col">
+                    <div class="card">
+                        <div class="section-header">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <button id="salesBackBtn" class="back-btn" onclick="resetSalesZoom()" style="display:none">← Reset Zoom</button>
+                                <h2 class="section-title">Sales Forecast</h2>
+                            </div>
+                            <div class="tabs">
+                                <button class="tab-btn active" onclick="switchSalesPeriod('30d')" data-period="30d">30 Days</button>
+                                <button class="tab-btn" onclick="switchSalesPeriod('90d')" data-period="90d">90 Days</button>
+                                <button class="tab-btn" onclick="switchSalesPeriod('monthly')" data-period="monthly">Monthly</button>
+                            </div>
+                        </div>
+
+                        <div class="kpi-row">
+                            <div class="kpi-block">
+                                <span class="kpi-label">Forecast Total</span>
+                                <span class="kpi-value blue" id="salesTotal">RM 0</span>
+                            </div>
+                            <div class="kpi-block">
+                                <span class="kpi-label">Daily Average</span>
+                                <span class="kpi-value yellow" id="salesDaily">RM 0</span>
+                            </div>
+                            <div class="kpi-block">
+                                <span class="kpi-label">Top Category</span>
+                                <div id="salesTopCat" class="chip">...</div>
+                            </div>
+                        </div>
+
+                        <div class="chart-container-lg">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+
+                        <div class="insight-box" id="salesInsight">
+                            <span>💡</span>
+                            <span id="salesInsightText">Analysis loading...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="forecast-col inventory-col" id="inventoryCol" style="display:none;">
+                    <div class="card" onclick="openInventoryModal()" style="cursor: pointer;">
+                        <div class="section-header">
+                            <h2 class="section-title">Inventory Forecast</h2>
+                            <div class="tabs">
+                                 <span style="font-size:13px; color:#6B7280; font-weight:600;">Next 30 Days</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-row">
+                            <div class="kpi-block">
+                                <span class="kpi-label">Est. Sales (30d)</span>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    <span class="kpi-value" id="invConsumption">0</span>
+                                    <span style="font-size:12px; font-weight:600; color:#10B981;" id="invGrowth"></span>
+                                </div>
+                                <div style="margin-top:6px; font-size:11px; color:#4B5563;">
+                                    <div>Available Stock: <strong id="invAvailable">0</strong></div>
+                                    <div style="color:#EF4444; font-weight:700;">Shortage: <span id="invShortage">0</span></div>
+                                </div>
+                            </div>
+                            <div class="kpi-block">
+                                <span class="kpi-label">Stock Health</span>
+                                <span class="status-pill green" style="width:fit-content" id="invHealth">Healthy</span>
+                                <div style="margin-top:4px; font-size:11px; font-weight:600; color:#EF4444;" id="invHealthDetail"></div>
+                            </div>
+                        </div>
+
+                        <div class="chart-container-lg">
+                            <canvas id="inventoryChart"></canvas>
+                        </div>
+
+                        <div class="insight-box" style="background:#EFF6FF; border-color:#667eea; color:#1E40AF;">
+                            <span>📦</span>
+                            <span id="invInsightText">Loading recorded stock and planning demand.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <button id="catBackBtn" class="back-btn" onclick="resetCategoryView()">← Back</button>
+                            <h3 class="section-title" style="font-size:16px; margin:0;" id="distChartTitle">Sales by Category</h3>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:11px; color:#6B7280; font-weight:600; text-transform:uppercase;">Total Sales</div>
+                            <div style="font-size:20px; font-weight:800; color:#667eea;" id="categoryTotal">RM 0</div>
+                        </div>
+                    </div>
+                    <div class="chart-flex">
+                        <div style="flex:1; height:200px; position:relative;">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                        <div id="categoryLegend" class="legend-list"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="section-header" style="margin-bottom:15px;">
+                        <h3 class="section-title" style="font-size:16px;">Top Products (Click for Details)</h3>
+                        <div class="tabs">
+                             <button class="tab-btn active" onclick="toggleProductView('revenue')">Revenue</button>
+                             <button class="tab-btn" onclick="toggleProductView('units')">Units</button>
+                        </div>
+                    </div>
+                    <div style="height:220px;">
+                        <canvas id="productsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-split-rows">
+                <div class="rec-card">
+                    <h3 class="section-title" style="font-size:16px; margin-bottom:15px;">🔥 Recommended Actions</h3>
+                    <div id="recommendationsList"></div>
+                </div>
+
+                <div class="right-col-wrapper">
+                    <div class="ai-summary-card">
+                        <h3 class="section-title" style="font-size:16px; margin-bottom:15px; color:#1E40AF;">✨ AI Analysis Summary</h3>
+                        <div id="aiSummaryContent"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer">
+                AI Retail Forecasting System v1.0
+            </div>
+        </div>
+    </main>
+</div>
+
+<div id="detailModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title" id="modalTitle">Details</div>
+            <div class="close-btn" onclick="closeModal()">×</div>
+        </div>
+        <div class="modal-body" id="modalBody">
+            </div>
+    </div>
+</div>
+
+<section class="card" aria-labelledby="evaluationTitle" style="margin: 18px 0;">
+    <h2 id="evaluationTitle">Forecast model comparison</h2>
+    <p id="evaluationHorizon" style="margin: 8px 0 14px;"></p>
+    <div style="overflow-x:auto;">
+        <table style="width:100%; text-align:left; border-spacing:10px;">
+            <thead><tr><th>Model</th><th>Validation RMSE</th><th>Test RMSE</th><th>MAE</th><th>MAPE</th><th>sMAPE</th><th>WAPE</th></tr></thead>
+            <tbody id="evaluationRows"></tbody>
+        </table>
+    </div>
+    <div id="holdoutPlot" style="height:260px;" hidden><canvas id="holdoutChart" role="img" aria-label="Actual versus predicted holdout revenue"></canvas></div>
+</section>
+
+<script>
+const analysisData = {{ analysis | tojson }};
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, symbol =>
+    ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[symbol]);
+const formatMetric = (value, suffix = '') => Number.isFinite(value) ? value.toFixed(2) + suffix : 'Unavailable';
+let currentSalesPeriod = '30d';
+let currentProductView = 'revenue';
+ 
+// State variables for Drill Down
+let isDrillDown = false;
+let defaultCategoryData = null;
+let salesZoomDate = null;
+ 
+let salesChart = null;
+let inventoryChart = null;
+let categoryChart = null;
+let productChart = null;
+
+const formatCurrency = (val) => !Number.isFinite(val) ? 'Unavailable' : new Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR', minimumFractionDigits: 0 }).format(val).replace('MYR', 'RM');
+const formatCompact = (val) => {
+    if (!Number.isFinite(val)) return 'Unavailable';
+    if(val >= 1000000) return (val/1000000).toFixed(1) + 'M';
+    if(val >= 1000) return (val/1000).toFixed(1) + 'K';
+    return Math.round(val).toLocaleString(); 
+};
+const formatGrowth = (val) => Number.isFinite(val) ? `${val >= 0 ? '+' : ''}${val.toFixed(1)}%` : 'Unavailable';
+
+function initDashboard() {
+    renderSalesSection();
+    renderInventorySection();
+    renderPerformanceSection();
+    renderRecsAndAI();
+    renderCharts();
+    renderEvaluation();
+}
+
+function switchSalesPeriod(period) {
+    currentSalesPeriod = period;
+    document.querySelectorAll('.tab-btn[data-period]').forEach(b => {
+        b.classList.remove('active');
+        if(b.dataset.period === period) b.classList.add('active');
+    });
+    // Reset zoom when switching periods
+    salesZoomDate = null;
+    document.getElementById('salesBackBtn').style.display = 'none';
+    renderSalesSection();
+}
+ 
+function resetSalesZoom() {
+    salesZoomDate = null;
+    document.getElementById('salesBackBtn').style.display = 'none';
+    renderSalesSection();
+}
+
+function toggleProductView(view) {
+    currentProductView = view;
+    document.querySelectorAll('.card:last-child .tab-btn').forEach(b => {
+        b.classList.remove('active');
+        if(b.textContent.toLowerCase() === view) b.classList.add('active');
+    });
+    createProductChart();
+}
+
+// --- MODAL LOGIC ---
+function closeModal() {
+    document.getElementById('detailModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+    if (event.target == document.getElementById('detailModal')) {
+        closeModal();
+    }
+}
+
+function openProductModal(prodName) {
+    const prodData = analysisData.top_products_30d.find(p => p.product === prodName) || 
+                     analysisData.top_products_90d.find(p => p.product === prodName);
+    
+    if(!prodData) return;
+
+    document.getElementById('modalTitle').textContent = `Product Intelligence: ${prodName}`;
+    
+    const badgeColor = '#315cb5';
+
+    document.getElementById('modalBody').innerHTML = `
+        <div style="margin-bottom:20px;">
+            <span style="background:${badgeColor}20; color:${badgeColor}; padding:6px 12px; border-radius:20px; font-weight:700; font-size:14px;">
+                ${escapeHtml(prodData.badge)}
+            </span>
+        </div>
+        <div class="modal-stat-grid">
+            <div class="modal-stat">
+                <div class="modal-label">Revenue (30d)</div>
+                <div class="modal-val">${formatCurrency(prodData.sales)}</div>
+            </div>
+             <div class="modal-stat">
+                <div class="modal-label">Units Sold</div>
+                <div class="modal-val">${formatCompact(prodData.quantity)}</div>
+            </div>
+        </div>
+        <p>Observed results for the selected product in the recent sales window.</p>
+    `;
+    document.getElementById('detailModal').style.display = 'flex';
+}
+
+function openForecastModal() {
+    const evaluation = analysisData.evaluation;
+    document.getElementById('modalTitle').textContent = 'Next-day revenue forecast';
+    document.getElementById('modalBody').innerHTML = `
+        <div class="modal-stat-grid">
+            <div class="modal-stat"><div class="modal-label">Point estimate</div>
+                <div class="modal-val">${formatCurrency(analysisData.kpis.forecast_tomorrow)}</div></div>
+            <div class="modal-stat"><div class="modal-label">Selected method</div>
+                <div class="modal-val">${escapeHtml(evaluation.selected)}</div></div>
+        </div>
+        <p>${evaluation.horizon ? `${evaluation.horizon}-day holdout WAPE: ${formatMetric(evaluation.metrics.wape, '%')}.` :
+            'More sales history is needed for evaluation.'}</p>`;
+    document.getElementById('detailModal').style.display = 'flex';
+}
+
+function openInventoryModal() {
+    document.getElementById('modalTitle').textContent = `Inventory Risk Details`;
+    
+    const alerts = analysisData.inventory_alerts || [];
+    
+    let contentHTML = '';
+    
+    if (alerts.length === 0) {
+        contentHTML = `
+            <div style="text-align:center; padding:40px 20px;">
+                <div style="font-size:40px; margin-bottom:10px;">✅</div>
+                <h3 style="color:#059669; font-size:18px; margin-bottom:10px;">No recorded stock alerts</h3>
+                <p style="color:#6B7280; font-size:14px;">Review stock coverage and enter observed inventory on the Stocks page.</p>
+            </div>
+        `;
+    } else {
+        const listHTML = alerts.map(item => {
+            const statusColor = item.severity === 'critical' ? '#EF4444' : '#F59E0B';
+            const statusBg = item.severity === 'critical' ? '#FEF2F2' : '#FFFBEB';
+            
+            return `
+            <div style="background:${statusBg}; border-left:4px solid ${statusColor}; padding:15px; border-radius:8px; margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span style="font-weight:700; color:#1F2937; font-size:15px;">${escapeHtml(item.product)}</span>
+                    <span style="background:${statusColor}; color:white; padding:2px 8px; border-radius:12px; font-size:10px; font-weight:700; text-transform:uppercase;">${item.severity}</span>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; font-size:12px; margin-bottom:10px;">
+                    <div>
+                        <div style="color:#6B7280; margin-bottom:2px;">Days Left</div>
+                        <div style="font-weight:700; font-size:14px; color:${statusColor}">${item.days_left} Days</div>
+                    </div>
+                    <div>
+                        <div style="color:#6B7280; margin-bottom:2px;">Current Stock</div>
+                        <div style="font-weight:700; font-size:14px;">${item.current_stock}</div>
+                    </div>
+                </div>
+                
+                <div style="background:white; border:1px solid #E5E7EB; border-radius:6px; padding:10px;">
+                    <div style="font-size:12px; font-weight:700; color:#374151; margin-bottom:4px;">Recommended Action:</div>
+                    <div style="font-size:13px; color:${statusColor}; font-weight:600;">⚡ ${escapeHtml(item.urgency_msg || 'Review Stock')}</div>
+                    <div style="font-size:13px; color:#4B5563; margin-top:4px;">${escapeHtml(item.reorder_text || 'Review reorder point')}</div>
+                    <div style="font-size:11px; color:#9CA3AF; margin-top:4px;">* ${escapeHtml(item.impact_msg || '')}</div>
+                </div>
+            </div>
+            `;
+        }).join('');
+
+        contentHTML = `
+            <div style="margin-bottom:15px; font-size:14px; color:#4B5563;">
+                Recorded stock at or below its planning threshold:
+            </div>
+            <div style="max-height:350px; overflow-y:auto; padding-right:5px;">
+                ${listHTML}
+            </div>
+        `;
+    }
+
+    document.getElementById('modalBody').innerHTML = contentHTML;
+    document.getElementById('detailModal').style.display = 'flex';
+}
+
+function renderSalesSection() {
+    const isMonthly = currentSalesPeriod === 'monthly';
+    const days = currentSalesPeriod === '30d' ? 30 : 90;
+    const key = `forecast_${days}d`;
+    const forecast = analysisData[key].sales;
+    document.getElementById('salesTotal').textContent = formatCurrency(forecast.value);
+    document.getElementById('salesDaily').textContent = formatCurrency(forecast.value / days);
+    document.getElementById('salesTopCat').textContent =
+        analysisData[`category_distribution_${days}d`]?.[0]?.category ?? 'Unavailable';
+
+    const timeline = analysisData.time_series_daily;
+    let visible;
+    if (salesZoomDate) {
+        const selected = new Date(salesZoomDate);
+        const from = isMonthly ? Date.UTC(selected.getUTCFullYear(), selected.getUTCMonth(), 1)
+            : selected.getTime() - 6 * 86400000;
+        const to = isMonthly ? Date.UTC(selected.getUTCFullYear(), selected.getUTCMonth() + 1, 0) : selected.getTime();
+        visible = timeline.filter(point => Date.parse(point.date) >= from && Date.parse(point.date) <= to);
+    } else if (isMonthly) {
+        visible = analysisData.time_series_monthly;
+    } else {
+        visible = [...timeline.filter(point => !point.forecast).slice(-days),
+            ...timeline.filter(point => point.forecast).slice(0, days)];
+    }
+
+    document.getElementById('salesInsightText').textContent = salesZoomDate
+        ? `Showing daily values around ${salesZoomDate}.`
+        : `${analysisData.evaluation.selected} point estimates. ${days === 90 ?
+            'The 90-day view extends past the scored horizon.' : 'Holdout results appear below.'}`;
+    const labels = visible.map(point => new Date(point.date).toLocaleDateString('en-GB',
+        isMonthly && !salesZoomDate ? {month:'short', year:'2-digit', timeZone:'UTC'} :
+            {month:'short', day:'numeric', timeZone:'UTC'}));
+    const split = visible.findIndex(point => point.forecast);
+    const actual = visible.map(point => point.forecast ? null : point.sales);
+    const estimate = visible.map((point, index) => point.forecast || (split > 0 && index === split - 1) ? point.sales : null);
+    if (salesChart) salesChart.destroy();
+    salesChart = new Chart(document.getElementById('salesChart'), {
+        type: 'line',
+        data: {labels, datasets: [
+            {label:'Recorded sales', data:actual, borderColor:'#315cb5', pointRadius:0},
+            {label:'Point forecast', data:estimate, borderColor:'#b96b12', borderDash:[6,5], pointRadius:0}
+        ]},
+        options: {responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+            scales:{x:{ticks:{maxTicksLimit:12}}, y:{ticks:{callback:formatCompact}}},
+            onClick: (_event, points) => {
+                if (!points.length || salesZoomDate) return;
+                salesZoomDate = visible[points[0].index].date;
+                document.getElementById('salesBackBtn').style.display = 'flex';
+                renderSalesSection();
+            }}
+    });
+}
+
+function renderInventorySection() {
+    const inventory = analysisData.forecast_30d.inventory;
+    document.getElementById('inventoryCol').style.display = 'flex';
+    document.getElementById('invConsumption').textContent = formatCompact(inventory.value);
+    document.getElementById('invAvailable').textContent = formatCompact(inventory.total_stock_level);
+    document.getElementById('invShortage').textContent = formatCompact(inventory.expected_shortage);
+    document.getElementById('invGrowth').textContent = '30-day plan';
+    document.getElementById('invHealth').textContent = inventory.health_status;
+    document.getElementById('invHealth').className = 'status-pill';
+    document.getElementById('invHealthDetail').textContent = inventory.status_detail;
+    document.getElementById('invInsightText').textContent = inventory.message;
+    const buckets = analysisData.inventory_forecast_30d;
+    if (inventoryChart) inventoryChart.destroy();
+    inventoryChart = new Chart(document.getElementById('inventoryChart'), {
+        type:'bar', data:{labels:buckets.map(bucket => bucket.week), datasets:[
+            {label:'Estimated units', data:buckets.map(bucket => bucket.quantity), backgroundColor:'#315cb5'}
+        ]}, options:{responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true}}}
+    });
+}
+
+function renderPerformanceSection() {
+    const kpis = analysisData.kpis;
+    document.getElementById('kpiToday').textContent = formatCurrency(kpis.todays_sales);
+    document.getElementById('kpiTrend').textContent = `${formatGrowth(kpis.sales_vs_yesterday)} vs prior day`;
+    document.getElementById('kpiBest').textContent = kpis.best_seller_month ?? 'Unavailable';
+    document.getElementById('kpiWeek').textContent = formatCurrency(kpis.week_sales);
+    document.getElementById('kpiWeekTrend').textContent = `${formatGrowth(kpis.week_growth)} vs prior week`;
+    document.getElementById('kpiTomorrow').textContent = formatCurrency(kpis.forecast_tomorrow);
+}
+
+function renderRecsAndAI() {
+    const recsDiv = document.getElementById('recommendationsList');
+    const summaryDiv = document.getElementById('aiSummaryContent');
+    const recs = analysisData.recommendations || [];
+    
+    if(recs.length === 0) recsDiv.innerHTML = '<div style="color:#6B7280; font-size:14px;">No specific actions required at this time.</div>';
+    else {
+        recsDiv.innerHTML = recs.map(rec => `
+            <div class="rec-card-item rec-card-${rec.severity}">
+                <div class="rec-header"><span class="rec-title">${escapeHtml(rec.action)}</span><span class="rec-cat-badge cat-${escapeHtml(rec.category)}">${escapeHtml(rec.category)}</span></div>
+                <div class="rec-impact"><span>Planning note:</span><span>${escapeHtml(rec.impact)}</span></div>
+                <div class="rec-reason">${escapeHtml(rec.reason)}</div>
+            </div>`).join('');
+    }
+
+    const summary = analysisData.ai_summary;
+    summaryDiv.innerHTML = `
+        <div class="ai-summary-grid">
+            <div class="ai-stat-box"><div class="ai-stat-label">Selected method</div><div class="ai-stat-val">${escapeHtml(analysisData.evaluation.selected)}</div></div>
+            <div class="ai-stat-box"><div class="ai-stat-label">Holdout WAPE</div><div class="ai-stat-val">${formatMetric(analysisData.evaluation.metrics.wape, '%')}</div></div>
+            <div class="ai-stat-box"><div class="ai-stat-label">Projected 30-day change</div><div class="ai-stat-val">${formatGrowth(summary.growth_pct)}</div></div>
+            <div class="ai-stat-box"><div class="ai-stat-label">Top observed category</div><div class="ai-stat-val">${escapeHtml(summary.top_category)}</div></div>
+        </div>`;
+}
+
+function renderEvaluation() {
+    const evaluation = analysisData.evaluation;
+    const body = document.getElementById('evaluationRows');
+    document.getElementById('evaluationHorizon').textContent = evaluation.horizon
+        ? `Each validation fold and the final holdout cover ${evaluation.horizon} days. The holdout uses dates after validation.`
+        : 'At least 32 dated daily observations are needed for rolling evaluation.';
+    for (const row of evaluation.comparison) {
+        const tableRow = body.insertRow();
+        for (const value of [
+            row.model + (row.model === evaluation.selected ? ' (selected)' : ''),
+            formatMetric(row.validation?.rmse), formatMetric(row.test?.rmse),
+            formatMetric(row.test?.mae), formatMetric(row.test?.mape, '%'),
+            formatMetric(row.test?.smape, '%'), formatMetric(row.test?.wape, '%')
+        ]) tableRow.insertCell().textContent = value;
+    }
+    if (!evaluation.holdout.length) return;
+    document.getElementById('holdoutPlot').hidden = false;
+    new Chart(document.getElementById('holdoutChart'), {
+        type:'line', data:{labels:evaluation.holdout.map(point => point.date), datasets:[
+            {label:'Recorded', data:evaluation.holdout.map(point => point.actual), borderColor:'#315cb5', pointRadius:0},
+            {label:'Predicted', data:evaluation.holdout.map(point => point.predicted), borderColor:'#b96b12', pointRadius:0}
+        ]}, options:{responsive:true, maintainAspectRatio:false, scales:{x:{ticks:{maxTicksLimit:8}}}}
+    });
+}
+
+function renderCharts() {
+    const type = analysisData.distribution_type || 'Category';
+    document.getElementById('distChartTitle').textContent = `Sales by ${type}`;
+    const catCtx = document.getElementById('categoryChart').getContext('2d');
+    
+    // Store default data for reset
+    defaultCategoryData = analysisData.category_distribution_30d;
+    
+    const colors = ['#667eea', '#EC4899', '#FFB400', '#10B981', '#6366F1']; 
+    
+    if(document.getElementById('categoryTotal')) document.getElementById('categoryTotal').textContent = formatCurrency(analysisData.category_total_30d || 0);
+    if(categoryChart) categoryChart.destroy();
+    
+    categoryChart = new Chart(catCtx, {
+        type: 'doughnut',
+        data: { labels: defaultCategoryData.map(d => d.category), datasets: [{ data: defaultCategoryData.map(d => d.sales), backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }] },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false, 
+            cutout: '70%', 
+            plugins: { legend: {display: false} },
+            onClick: (evt, elements) => {
+                 if (!isDrillDown && elements.length > 0) {
+                     const index = elements[0].index;
+                     const categoryName = defaultCategoryData[index].category;
+                     drillDownCategory(categoryName);
+                 }
+            },
+            onHover: (event, chartElement) => {
+                event.native.target.style.cursor = (!isDrillDown && chartElement[0]) ? 'pointer' : 'default';
+            }
+        }
+    });
+
+    renderCategoryLegend(defaultCategoryData, colors);
+    createProductChart();
+}
+
+function renderCategoryLegend(data, colors) {
+    document.getElementById('categoryLegend').innerHTML = data.slice(0, 4).map((d, i) => {
+        const growth = d.growth || 0;
+        const growthColor = growth >= 0 ? '#10B981' : '#EF4444';
+        const growthText = growth !== 0 ? `<span style="color:${growthColor}; font-size:11px; font-weight:600;">${growth >= 0 ? '↗' : '↘'} ${Math.abs(growth).toFixed(1)}%</span>` : '';
+        return `<div class="legend-row"><div style="display:flex; align-items:center; gap:8px;"><span style="width:10px; height:10px; border-radius:50%; background:${colors ? colors[i % colors.length] : '#667eea'}"></span><span style="font-weight:600; color:#374151;">${escapeHtml(d.category || d.product)}</span></div><div style="text-align:right;"><span style="font-weight:700;">${d.percentage ? d.percentage.toFixed(0) + '%' : formatCompact(d.sales)}</span>${growthText}</div></div>`;
+    }).join('') + `<div style="margin-top:10px; padding-top:10px; border-top:2px solid #E5E7EB;"><div style="font-size:12px; color:#6B7280;">Period Total: <strong>${formatCurrency(analysisData.category_total_30d || 0)}</strong></div></div>`;
+}
+
+function drillDownCategory(categoryName) {
+    const drillData = Object.hasOwn(analysisData.category_drilldown, categoryName) ? analysisData.category_drilldown[categoryName] : null;
+    
+    if(drillData && drillData.length > 0) {
+        isDrillDown = true;
+        document.getElementById('catBackBtn').style.display = 'flex';
+        document.getElementById('distChartTitle').textContent = `${categoryName} Products`;
+
+        // Update Chart to Bar for better readability of products
+        categoryChart.destroy();
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        
+        categoryChart = new Chart(ctx, {
+            type: 'bar', // Switch to bar for products
+            data: {
+                labels: drillData.map(d => d.product),
+                datasets: [{
+                    data: drillData.map(d => d.sales),
+                    backgroundColor: '#667eea',
+                    borderRadius: 6,
+                    barPercentage: 0.6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: {display: false} },
+                scales: {
+                    x: { grid: {display:false}, ticks: {callback: formatCompact} },
+                    y: { grid: {display:false} }
+                }
+            }
+        });
+
+        // Update Legend to List view
+        const listHTML = drillData.map((d, i) => {
+            return `<div class="legend-row"><div style="display:flex; align-items:center; gap:8px;"><span style="font-size:10px; color:#9CA3AF;">#${i+1}</span><span style="font-weight:600; color:#374151; font-size:12px;">${escapeHtml(d.product)}</span></div><div style="text-align:right;"><span style="font-weight:700;">${formatCurrency(d.sales)}</span></div></div>`;
+        }).join('');
+        document.getElementById('categoryLegend').innerHTML = listHTML;
+    }
+}
+
+function resetCategoryView() {
+    isDrillDown = false;
+    document.getElementById('catBackBtn').style.display = 'none';
+    renderCharts(); // Re-render original doughnut
+}
+
+function createProductChart() {
+    const prodCtx = document.getElementById('productsChart').getContext('2d');
+    let data = [...analysisData.top_products_30d];
+    if(currentProductView === 'revenue') data.sort((a,b) => b.sales - a.sales);
+    else data.sort((a,b) => b.quantity - a.quantity);
+    data = data.slice(0, 5);
+    if(productChart) productChart.destroy();
+    const palette = ['#667eea', '#FFB400', '#EC4899', '#10B981', '#8B5CF6'];
+    productChart = new Chart(prodCtx, {
+        type: 'bar',
+        data: { labels: data.map(d => d.product), datasets: [{ data: data.map(d => currentProductView === 'revenue' ? d.sales : d.quantity), backgroundColor: palette, borderRadius: 6, barPercentage: 0.6 }] },
+        options: { 
+            indexAxis: 'y', 
+            responsive: true, 
+            maintainAspectRatio: false, 
+            plugins: { legend: {display: false} }, 
+            scales: { 
+                x: { grid: {display:false}, ticks: { callback: formatCompact } }, 
+                y: { grid: {display:false}, ticks: { font: {weight:'600'} } } 
+            },
+            // DRILL DOWN INTERACTION
+            onClick: (e, activeEls) => {
+                if(activeEls.length > 0) {
+                    const index = activeEls[0].index;
+                    const productName = data[index].product;
+                    openProductModal(productName);
+                }
+            },
+            onHover: (event, chartElement) => {
+                event.native.target.style.cursor = chartElement[0] ? 'pointer' : 'default';
+            }
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initDashboard);
+</script>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<main style="max-width:720px;margin:48px auto;padding:24px;">
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <p><a href="{{ url_for('upload') }}">Upload a sales file</a></p>
+</main>
+{% endblock %}

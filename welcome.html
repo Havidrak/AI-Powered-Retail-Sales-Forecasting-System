@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Welcome - Retail AI</title>
+    <style>
+        body { font-family: sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); height: 100vh; display: flex; align-items: center; justify-content: center; color: white; text-align: center; margin: 0; }
+        .card { background: white; color: #333; padding: 50px; border-radius: 20px; max-width: 600px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        h1 { margin-bottom: 10px; font-size: 32px; }
+        p { color: #666; line-height: 1.6; margin-bottom: 30px; }
+        .btn { background: #667eea; color: white; padding: 15px 40px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 18px; transition: 0.3s; display: inline-block; }
+        .btn:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Retail AI Vision</h1>
+        <p><strong>Our Mission:</strong> To empower retailers with data-driven insights using state-of-the-art AI forecasting and clustering.</p>
+        <p><strong>Why we do this:</strong> We believe that every business, regardless of size, deserves access to enterprise-grade analytics to reduce waste and maximize profit.</p>
+        <a href="{{ url_for('upload') }}" class="btn">Start Analysis</a>
+    </div>
+</body>
+</html>

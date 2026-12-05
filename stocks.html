@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .header h1 { font-size: 24px; font-weight: 700; margin: 0 0 4px 0; color: #111827; }
+    
+    .category-section { margin-bottom: 15px; border-radius: 12px; overflow: hidden; border: 1px solid #E5E7EB; background: white; }
+    .category-header { width: 100%; padding: 20px 24px; background: white; border: none; text-align: left; font-size: 16px; font-weight: 700; color: #1F2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .category-header:hover { background: #F9FAFB; }
+    .category-content { display: none; padding: 20px; background: #F9FAFB; }
+    .category-content.show { display: block; }
+
+    .card { background: white; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #E5E7EB; overflow: hidden; margin-bottom: 15px; cursor: pointer; }
+    .product-header { padding: 20px 24px; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+    
+    .p-name { font-weight: 600; font-size: 16px; color: #111827; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: inline-block; }
+    .badge-High { background: #EEF2FF; color: #6366F1; }
+    .badge-Normal { background: #F3F4F6; color: #4B5563; }
+    
+    .alert-text { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #047857; background: #ECFDF5; border: 1px solid #6EE7B7; padding: 8px 12px; border-radius: 8px; margin-top: 8px; }
+    .safety-text { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #B91C1C; background: #FEF2F2; border: 1px solid #FECACA; padding: 8px 12px; border-radius: 8px; margin-top: 8px; }
+
+    .metrics-grid { display: flex; align-items: center; justify-content: center; gap: 40px; flex-grow: 1; padding-top: 10px; }
+    .metric-item { display: flex; flex-direction: column; align-items: center; }
+    .metric-label { font-size: 11px; color: #6B7280; text-transform: uppercase; font-weight: 500; margin-bottom: 4px; }
+    .stock-input { width: 70px; padding: 8px; border: 2px solid #D1D5DB; border-radius: 6px; font-size: 16px; font-weight: 600; text-align: center; color: #111827; }
+    
+    .progress-track { width: 14px; height: 38px; background-color: #E5E7EB; border-radius: 4px; position: relative; overflow: hidden; border: 1px solid #D1D5DB; }
+    .progress-fill { width: 100%; background-color: #2563EB; position: absolute; bottom: 0; left: 0; transition: height 0.4s ease-out, background-color 0.3s; }
+
+    .right-section { display: flex; align-items: center; gap: 20px; min-width: 150px; justify-content: flex-end; padding-top: 10px; }
+    .status-box { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+    .status-badge { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-bottom: 4px; }
+    .st-critical { background: #FEF2F2; color: #DC2626; border: 1px solid #FECaca; }
+    .st-under { background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; }
+    .st-healthy { background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; }
+    .st-over { background: #FFF7ED; color: #EA580C; border: 1px solid #FED7AA; }
+    
+    .chart-container { display: none; padding: 0 24px 24px 24px; background: #fff; border-top: 1px solid #F3F4F6; }
+    .chart-container.active { display: block; }
+    .chart-canvas-wrapper { position: relative; height: 320px; width: 100%; }
+    .expand-btn { font-size: 24px; color: #9CA3AF; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>📦 Inventory Planning Report</h1>
+        <p>Thirty-day demand baselines. Reorder rules assume a seven-day lead time and use recorded stock or an editable scenario.</p>
+    </div>
+
+    <script>if (typeof chartData === 'undefined') { var chartData = {}; }</script>
+
+    {% for category, items in data.items() %}
+    <div class="category-section">
+        <button class="category-header" onclick="toggleCategory(this)">
+            <span>{{ category }} <span style="font-weight:400; color:#6B7280; font-size:14px; margin-left:8px">({{ items|length }} items)</span></span>
+        </button>
+        <div class="category-content">
+            {% for item in items %}
+            <div class="card" onclick="toggleChart('{{ item.id }}')">
+                <div class="product-header">
+                    <div class="p-name-group">
+                        <div class="p-name">{{ item.product }}</div>
+                        <span class="badge badge-{{ item.velocity }}">{{ item.velocity }}</span>
+                        <div class="alert-text">{{ item.rop_alert }}</div>
+                        <div class="safety-text">🛡️ <b>{{ item.safety_stock }} units</b> reserved for safety.</div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-item" onclick="event.stopPropagation()">
+                            <label class="metric-label" for="stock-{{ item.id }}">{{ item.stock_source }}</label>
+                            <input type="number" min="0" step="1" class="stock-input" id="stock-{{ item.id }}" value="{{ item.current_stock_default }}" oninput="updateStatus('{{ item.id }}', {{ item.target_stock }}, {{ item.rop }})">
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Target Level</span>
+                            <div class="progress-track" title="Target: {{ item.target_stock }}">
+                                <div class="progress-fill" id="prog-{{ item.id }}" style="height: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="right-section">
+                        <div class="status-box">
+                            <div id="badge-{{ item.id }}" class="status-badge st-healthy">Checking...</div>
+                            <div id="rec-{{ item.id }}" style="font-size:13px; color:#4B5563;">--</div>
+                        </div>
+                        <div class="expand-btn" id="btn-{{ item.id }}">+</div>
+                    </div>
+                </div>
+                <div class="chart-container" id="chart-{{ item.id }}" onclick="event.stopPropagation()">
+                    <div class="chart-canvas-wrapper"><canvas id="canvas-{{ item.id }}"></canvas></div>
+                </div>
+            </div>
+            <script>
+                chartData['{{ item.id }}'] = {
+                    historyDates: {{ item.history_dates | tojson }},
+                    historyValues: {{ item.history_values | tojson }},
+                    forecastDates: {{ item.forecast_dates | tojson }},
+                    forecastValues: {{ item.forecast_values | tojson }},
+                    safetyStock: {{ item.safety_stock }},
+                    forecastMethod: {{ item.forecast_method | tojson }},
+                    rop: {{ item.rop }} 
+                };
+                window.addEventListener('load', function() { updateStatus('{{ item.id }}', {{ item.target_stock }}, {{ item.rop }}); });
+            </script>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    function updateStatus(id, target, rop) {
+        const input = document.getElementById('stock-' + id);
+        const badge = document.getElementById('badge-' + id);
+        const rec = document.getElementById('rec-' + id);
+        const prog = document.getElementById('prog-' + id);
+
+        const current = input.valueAsNumber;
+        if (!Number.isSafeInteger(current) || current < 0) {
+            badge.textContent = "Enter a valid unit count";
+            rec.textContent = "";
+            prog.style.height = "0%";
+            return;
+        }
+        const diff = Math.max(0, target - current);
+        const percent = target > 0 ? Math.min(100, current / target * 100) : 0;
+        prog.style.height = percent + "%";
+
+        badge.classList.remove('st-critical', 'st-under', 'st-healthy', 'st-over');
+
+        if (target === 0) {
+            badge.textContent = "NO RECENT DEMAND"; rec.textContent = "Review stock manually";
+        } else if (current <= rop) {
+            badge.textContent = "⚠️ CRITICAL LOW"; badge.classList.add('st-critical');
+            rec.textContent = "Scenario order: " + diff + " units"; prog.style.backgroundColor = "#DC2626";
+        } else if (current < target) {
+            badge.textContent = "UNDERSTOCK"; badge.classList.add('st-under');
+            rec.textContent = "Below 30-day target by " + diff + " units"; prog.style.backgroundColor = "#2563EB";
+        } else if (current > (target * 1.3) && current > 10) { 
+            badge.textContent = "OVERSTOCK"; badge.classList.add('st-over');
+            rec.textContent = "Extra " + (current - target) + " units"; prog.style.backgroundColor = "#D97706";
+        } else {
+            badge.textContent = "✅ HEALTHY"; badge.classList.add('st-healthy');
+            rec.textContent = "No Action Needed"; prog.style.backgroundColor = "#059669";
+        }
+    }
+
+    function toggleCategory(btn) {
+        btn.classList.toggle("active");
+        var content = btn.nextElementSibling;
+        content.style.display = (content.style.display === "block") ? "none" : "block";
+    }
+    
+    document.addEventListener("DOMContentLoaded", function() {
+        var firstHeader = document.querySelector(".category-header");
+        if(firstHeader) toggleCategory(firstHeader);
+    });
+
+    let charts = {};
+    function toggleChart(id) {
+        const container = document.getElementById('chart-' + id);
+        const btn = document.getElementById('btn-' + id);
+        if (container.classList.contains('active')) {
+            container.classList.remove('active'); btn.textContent = '+';
+        } else {
+            container.classList.add('active'); btn.textContent = '−';
+            if (!charts[id]) renderChart(id);
+        }
+    }
+
+    function renderChart(id) {
+        const ctx = document.getElementById('canvas-' + id).getContext('2d');
+        const data = chartData[id];
+        const labels = [...data.historyDates, ...data.forecastDates];
+        const fullData = [...data.historyValues, ...data.forecastValues];
+        const ropData = Array(labels.length).fill(data.rop);
+        const forecastStartIndex = data.historyValues.length - 1;
+
+        charts[id] = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'Historical demand + ' + data.forecastMethod, data: fullData, borderColor: '#667eea', borderWidth: 2, pointRadius: 0, tension: 0.4, segment: { borderDash: ctx => ctx.p0DataIndex >= forecastStartIndex ? [5, 5] : undefined, borderColor: ctx => ctx.p0DataIndex >= forecastStartIndex ? '#A78BFA' : '#667eea' } },
+                    { label: 'ROP', data: ropData, borderColor: '#059669', borderWidth: 2, borderDash: [5, 5], pointRadius: 0 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: true } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { display: false } } }
+        });
+    }
+</script>
+{% endblock %}
